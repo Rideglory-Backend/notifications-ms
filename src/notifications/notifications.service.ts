@@ -81,7 +81,7 @@ export class NotificationsService extends PrismaClient implements OnModuleInit {
     return { data, nextCursor };
   }
 
-  async markRead(notificationId: string, userId: string): Promise<void> {
+  async markRead(notificationId: string, userId: string): Promise<boolean> {
     const notification = await this.notification.findUnique({
       where: { id: notificationId },
     });
@@ -104,13 +104,16 @@ export class NotificationsService extends PrismaClient implements OnModuleInit {
       where: { id: notificationId },
       data: { isRead: true },
     });
+
+    return true;
   }
 
-  async markAllRead(userId: string): Promise<void> {
+  async markAllRead(userId: string): Promise<boolean> {
     await this.notification.updateMany({
       where: { userId, isRead: false },
       data: { isRead: true },
     });
+    return true;
   }
 
   // ── FCM ──────────────────────────────────────────────────────────────────────
@@ -120,7 +123,7 @@ export class NotificationsService extends PrismaClient implements OnModuleInit {
     title: string,
     body: string,
     data: Record<string, string>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       await getMessaging(this.firebaseApp).send({
         token: fcmToken,
@@ -131,6 +134,7 @@ export class NotificationsService extends PrismaClient implements OnModuleInit {
       // Non-fatal: log and continue — a bad FCM token should not fail the caller
       this.logger.warn(`FCM send failed: ${err instanceof Error ? err.message : String(err)}`);
     }
+    return true;
   }
 
   // ── Private helpers ──────────────────────────────────────────────────────────
